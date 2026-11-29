@@ -35,6 +35,7 @@ data class AppSettings(
     val themeName: String = "LIGHT",     // LIGHT, EMERALD, CLASSIC_DARK, MIDNIGHT, ROYAL_BLUE
     val textScale: Float = 1.0f,         // 0.85 small, 1.0 normal, 1.15 large
     val showSeconds: Boolean = true,
+    val beepOnIqamah: Boolean = true,    // loud beep when the Iqamah countdown reaches zero
     val mosqueName: String = "MASJIDUL HARAM",
     val mosqueArea: String = "Veyangoda, Sri Lanka",
     val announcement: String = "Assalamu Alaikum! Please keep mobile phones silent."
@@ -103,6 +104,7 @@ object SettingsStore {
             themeName = p.getString("themeName", d.themeName) ?: d.themeName,
             textScale = p.getFloat("textScale", d.textScale),
             showSeconds = p.getBoolean("showSeconds", d.showSeconds),
+            beepOnIqamah = p.getBoolean("beepOnIqamah", d.beepOnIqamah),
             mosqueName = p.getString("mosqueName", d.mosqueName) ?: d.mosqueName,
             mosqueArea = p.getString("mosqueArea", d.mosqueArea) ?: d.mosqueArea,
             announcement = p.getString("announcement", d.announcement) ?: d.announcement
@@ -124,6 +126,7 @@ object SettingsStore {
             .putString("themeName", s.themeName)
             .putFloat("textScale", s.textScale)
             .putBoolean("showSeconds", s.showSeconds)
+            .putBoolean("beepOnIqamah", s.beepOnIqamah)
             .putString("mosqueName", s.mosqueName).putString("mosqueArea", s.mosqueArea)
             .putString("announcement", s.announcement)
             .apply()

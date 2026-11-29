@@ -114,6 +114,10 @@ fun SettingsScreen(onDone: () -> Unit) {
                 Text("Show seconds on clock", Modifier.weight(1f), fontSize = 16.sp)
                 Switch(checked = s.showSeconds, onCheckedChange = { update(s.copy(showSeconds = it)) })
             }
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Beep when Iqamah time is reached", Modifier.weight(1f), fontSize = 16.sp)
+                Switch(checked = s.beepOnIqamah, onCheckedChange = { update(s.copy(beepOnIqamah = it)) })
+            }
 
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(s.mosqueName, { update(s.copy(mosqueName = it)) }, label = { Text("Mosque name") }, modifier = Modifier.fillMaxWidth())

@@ -99,6 +99,14 @@ fun TvBoard() {
     Box(Modifier.fillMaxSize().background(t.bg).padding(18.dp)) {
         val d = day
         val state = remember(now, d) { computeCountdowns(d, now) }
+
+        // Loud beep the moment the Iqamah countdown finishes
+        var prevIqamahName by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(state.iqamah?.name) {
+            val cur = state.iqamah?.name
+            if (prevIqamahName != null && cur == null && settings.beepOnIqamah) IqamahBeep.play()
+            prevIqamahName = cur
+        }
         val active = state.iqamah ?: state.next
         val countdown = state.iqamahIn ?: state.nextIn
         val isIqamah = state.iqamah != null
