@@ -1,6 +1,7 @@
 package com.salah.srilanka.data
 
 import com.salah.srilanka.model.*
+import com.salah.srilanka.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -24,24 +25,25 @@ import java.time.format.DateTimeFormatter
  * - If offline, falls back to DayTimes.fallback() so the app never shows blank.
  */
 object PrayerRepository {
-    private const val METHOD = 3 // Muslim World League
-    private const val SCHOOL = 0 // 0=Shafi, 1=Hanafi
-
-    suspend fun fetch(city: City, date: LocalDate = LocalDate.now()): DayTimes = withContext(Dispatchers.IO) {
+    suspend fun fetch(city: City, date: LocalDate = LocalDate.now(), settings: AppSettings = AppSettings()): DayTimes = withContext(Dispatchers.IO) {
         try {
             val dateStr = date.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
-            val url = URL("https://api.aladhan.com/v1/timings/$dateStr?latitude=${city.lat}&longitude=${city.lng}&method=$METHOD&school=$SCHOOL")
+            val url = URL("https://api.aladhan.com/v1/timings/$dateStr?latitude=${city.lat}&longitude=${city.lng}&method=${settings.method}&school=${settings.asrSchool}")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8000; readTimeout = 8000; requestMethod = "GET"
             }
             val text = conn.inputStream.bufferedReader().readText()
-            parse(text, date)
+            parse(text, date, settings)
         } catch (e: Exception) {
-            DayTimes.fallback(date)
+            val fb = DayTimes.fallback(date)
+            fb.copy(prayers = fb.prayers.map { pr ->
+                pr.copy(time = pr.time.plusMinutes(settings.adjustmentFor(pr.name).toLong()),
+                        iqamahOffsetMin = settings.iqamahFor(pr.name))
+            })
         }
     }
 
-    private fun parse(json: String, date: LocalDate): DayTimes {
+    private fun parse(json: String, date: LocalDate, settings: AppSettings): DayTimes {
         val root = JSONObject(json).getJSONObject("data")
         val timings = root.getJSONObject("timings")
         val hijriObj = root.getJSONObject("date").getJSONObject("hijri")
@@ -54,14 +56,12 @@ object PrayerRepository {
         }
         return DayTimes(
             date = date, hijri = hijri, source = "Live • Aladhan • Muslim World League • Shafi Asr",
-            prayers = listOf(
-                Prayer("Fajr", "الفجر", parseTime("Fajr"), IqamahDefaults.FAJR),
-                Prayer("Sunrise", "الشروق", parseTime("Sunrise"), 0, isPrayer = false),
-                Prayer("Dhuhr", "الظهر", parseTime("Dhuhr"), IqamahDefaults.DHUHR),
-                Prayer("Asr", "العصر", parseTime("Asr"), IqamahDefaults.ASR),
-                Prayer("Maghrib", "المغرب", parseTime("Maghrib"), IqamahDefaults.MAGHRIB),
-                Prayer("Isha", "العشاء", parseTime("Isha"), IqamahDefaults.ISHA),
-            )
+            prayers = listOf("Fajr" to "الفجر", "Sunrise" to "الشروق", "Dhuhr" to "الظهر", "Asr" to "العصر", "Maghrib" to "المغرب", "Isha" to "العشاء").map { (name, ar) ->
+                Prayer(name, ar,
+                    parseTime(name).plusMinutes(settings.adjustmentFor(name).toLong()),
+                    settings.iqamahFor(name),
+                    isPrayer = name != "Sunrise")
+            }
         )
     }
 }
