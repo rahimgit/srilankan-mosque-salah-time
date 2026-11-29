@@ -30,17 +30,24 @@ object PrayerRepository {
             val dateStr = date.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
             val url = URL("https://api.aladhan.com/v1/timings/$dateStr?latitude=${city.lat}&longitude=${city.lng}&method=${settings.method}&school=${settings.asrSchool}")
             val conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000; readTimeout = 8000; requestMethod = "GET"
+                connectTimeout = 5000; readTimeout = 5000; requestMethod = "GET"
             }
             val text = conn.inputStream.bufferedReader().readText()
             parse(text, date, settings)
         } catch (e: Exception) {
-            val fb = DayTimes.fallback(date)
-            fb.copy(prayers = fb.prayers.map { pr ->
-                pr.copy(time = pr.time.plusMinutes(settings.adjustmentFor(pr.name).toLong()),
-                        iqamahOffsetMin = settings.iqamahFor(pr.name))
-            })
+            adjustedFallback(date, settings)
         }
+    }
+
+    /** Instant offline times with the user's Iqamah / correction settings applied.
+     *  Shown immediately on startup so the board never sits on a loading spinner,
+     *  then replaced by live API times when the fetch returns. */
+    fun adjustedFallback(date: LocalDate, settings: AppSettings): DayTimes {
+        val fb = DayTimes.fallback(date)
+        return fb.copy(prayers = fb.prayers.map { pr ->
+            pr.copy(time = pr.time.plusMinutes(settings.adjustmentFor(pr.name).toLong()),
+                    iqamahOffsetMin = settings.iqamahFor(pr.name))
+        })
     }
 
     private fun parse(json: String, date: LocalDate, settings: AppSettings): DayTimes {
