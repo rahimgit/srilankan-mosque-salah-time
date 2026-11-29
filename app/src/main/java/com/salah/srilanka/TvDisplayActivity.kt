@@ -16,7 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import com.salah.srilanka.data.PrayerRepository
+import com.salah.srilanka.settings.SettingsStore
 import com.salah.srilanka.model.*
 import kotlinx.coroutines.delay
 import java.time.*
@@ -68,23 +71,26 @@ private fun InfoCard(theme: DisplayTheme, label: String, value: String, valueCol
 }
 
 @Composable
-fun TvBoard(
-    mosqueName: String = "MASJIDUL HARAM",
-    mosqueArea: String = "Veyangoda, Sri Lanka",
-    initialCity: City = City.SRI_LANKA.first()
-) {
-    var city by remember { mutableStateOf(initialCity) }
+fun TvBoard() {
+    val context = LocalContext.current
+    var settings by remember { mutableStateOf(SettingsStore.load(context)) }
+    val city = settings.city()
+    val theme = try { DisplayTheme.valueOf(settings.themeName) } catch (e: Exception) { DisplayTheme.LIGHT }
+    val mosqueName = settings.mosqueName
+    val mosqueArea = settings.mosqueArea
+    val scale = settings.textScale
     var day by remember { mutableStateOf<DayTimes?>(null) }
     var now by remember { mutableStateOf(LocalDateTime.now(ZoneId.of("Asia/Colombo"))) }
-    var theme by remember { mutableStateOf(DisplayTheme.LIGHT) } // Light = theme used in 0:41 segment
-    var menu by remember { mutableStateOf(false) }
 
-    LaunchedEffect(city) { day = PrayerRepository.fetch(city, LocalDate.now(ZoneId.of("Asia/Colombo"))) }
+    LaunchedEffect(settings) { day = PrayerRepository.fetch(city, LocalDate.now(ZoneId.of("Asia/Colombo")), settings) }
     LaunchedEffect(Unit) {
         var last = LocalDate.now(ZoneId.of("Asia/Colombo"))
         while (true) {
             now = LocalDateTime.now(ZoneId.of("Asia/Colombo"))
-            if (now.toLocalDate() != last) { last = now.toLocalDate(); day = PrayerRepository.fetch(city, last) }
+            // Pick up Settings changes (saved in SettingsActivity) within a second, no restart needed
+            val fresh = SettingsStore.load(context)
+            if (fresh != settings) settings = fresh
+            if (now.toLocalDate() != last) { last = now.toLocalDate(); day = PrayerRepository.fetch(settings.city(), last, settings) }
             delay(1000)
         }
     }
@@ -113,7 +119,7 @@ fun TvBoard(
                         Column(Modifier.padding(14.dp)) {
                             Text(now.format(DateTimeFormatter.ofPattern("EEEE")).uppercase(), color = t.azan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(now.format(DateTimeFormatter.ofPattern("d MMM yyyy")).uppercase(), color = t.text, fontSize = 13.sp)
-                            Text(now.format(DateTimeFormatter.ofPattern("hh:mm:ss a")), color = t.text, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            Text(now.format(DateTimeFormatter.ofPattern(if (settings.showSeconds) "hh:mm:ss a" else "hh:mm a")), color = t.text, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     // Countdown - mint/green card in video. Switches to IQAMAH IN after Azan.
@@ -123,21 +129,14 @@ fun TvBoard(
                             Text(
                                 if (active == null) "ALL PRAYERS DONE" else if (isIqamah) "${active.name.uppercase()} IQAMAH IN" else "${active.name.uppercase()} STARTS IN",
                                 color = t.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text(if (countdown != null) formatDuration(countdown) else "—", color = t.accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            Text(if (countdown != null) formatDuration(countdown) else "—", color = t.accent, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (active != null) InfoCard(t, "JAMA'AT TIME", active.iqamahTime.format(fmt), t.accent)
                     InfoCard(t, "TEMPERATURE", "29°C", modifier = Modifier) // placeholder - wire a weather API for live temp
                     InfoCard(t, "HIJRI DATE", d.hijri, t.accent)
                     InfoCard(t, "DATE", now.format(DateTimeFormatter.ofPattern("d MMMM yyyy")))
-                    Box {
-                        Button(onClick = { menu = true }, colors = ButtonDefaults.buttonColors(containerColor = t.panel)) { Text("⚙ Theme / City", color = t.text, fontSize = 12.sp) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DisplayTheme.entries.forEach { th -> DropdownMenuItem(text = { Text("Theme: ${th.name}") }, onClick = { theme = th; menu = false }) }
-                            HorizontalDivider()
-                            City.SRI_LANKA.forEach { c -> DropdownMenuItem(text = { Text("📍 ${c.name}") }, onClick = { city = c; menu = false }) }
-                        }
-                    }
+                    Button(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }, colors = ButtonDefaults.buttonColors(containerColor = t.panel)) { Text("⚙ Settings", color = t.text, fontSize = 12.sp) }
                 }
 
                 // ===== CENTRE COLUMN - TODAY'S PRAYER TIMES =====
@@ -160,18 +159,18 @@ fun TvBoard(
                                 border = if (hl) BorderStroke(1.5.dp, t.azan) else null
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(vertical = 9.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${p.name.uppercase()} ${p.arabic}", Modifier.weight(1.2f), color = t.text, fontSize = 18.sp, fontWeight = if (hl) FontWeight.Bold else FontWeight.Medium)
-                                    Text(p.time.format(fmt), Modifier.weight(0.75f), color = t.azan, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(if (p.isPrayer) p.iqamahTime.format(fmt) else "—", Modifier.weight(0.75f), color = t.accent, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("${p.name.uppercase()} ${p.arabic}", Modifier.weight(1.2f), color = t.text, fontSize = (18 * scale).sp, fontWeight = if (hl) FontWeight.Bold else FontWeight.Medium)
+                                    Text(p.time.format(fmt), Modifier.weight(0.75f), color = t.azan, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (p.isPrayer) p.iqamahTime.format(fmt) else "—", Modifier.weight(0.75f), color = t.accent, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                         // Jummah row - as in video (Fri Dhuhr Azan, Iqamah ~1:20 in demo; SL default 1:00, editable)
                         val dhuhr = d.prayers.find { it.name == "Dhuhr" }
                         Row(Modifier.fillMaxWidth().padding(vertical = 9.dp, horizontal = 8.dp)) {
-                            Text("JUMMAH جمعة", Modifier.weight(1.2f), color = t.text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                            Text("JUMMAH جمعة", Modifier.weight(1.2f), color = t.text, fontSize = (18 * scale).sp, fontWeight = FontWeight.Medium)
                             Text(dhuhr?.time?.format(fmt) ?: "—", Modifier.weight(0.75f), color = t.azan, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                            Text("01:00 PM", Modifier.weight(0.75f), color = t.accent, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            Text(settings.jummahTime().format(fmt), Modifier.weight(0.75f), color = t.accent, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -217,7 +216,7 @@ fun TvBoard(
                     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = t.accent)) {
                         Text("ANNOUNCEMENT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
-                    Text("  Assalamu Alaikum! Please keep mobile phones silent.", color = t.text, fontSize = 14.sp)
+                    Text("  " + settings.announcement, color = t.text, fontSize = (14 * scale).sp)
                 }
             }
         }
