@@ -3,26 +3,30 @@ package com.salah.srilanka.model
 import java.time.LocalDate
 import java.time.LocalTime
 
-data class City(val name: String, val lat: Double, val lng: Double) {
+data class City(val name: String, val lat: Double, val lng: Double, val acjuZone: String? = null) {
     companion object {
-        // Major Sri Lanka cities - times shift 1-4 mins across the island
+        // Major Sri Lanka cities. acjuZone = the ACJU timetable zone dataset built
+        // into the app (see AcjuTimes). ACJU zones follow districts:
+        // Colombo zone covers Colombo, Gampaha & Kalutara districts;
+        // Batticaloa zone times are also the Ampara district times.
+        // Puttalam has no verified full-year ACJU dataset yet, so it uses the API.
         val SRI_LANKA = listOf(
-            City("Veyangoda", 7.1535, 80.0597), // Default - Masjidul Haram, Veyangoda (Gampaha District)
-            City("Colombo", 6.9271, 79.8612),
-            City("Kandy", 7.2906, 80.6337),
-            City("Galle", 6.0535, 80.2210),
-            City("Jaffna", 9.6615, 80.0255),
-            City("Negombo", 7.2008, 79.8737),
-            City("Kalmunai", 7.4090, 81.8275),
-            City("Trincomalee", 8.5874, 81.2152),
-            City("Batticaloa", 7.7170, 81.7000),
-            City("Anuradhapura", 8.3114, 80.4037),
-            City("Kurunegala", 7.4863, 80.3623),
-            City("Ratnapura", 6.7056, 80.3847),
-            City("Badulla", 6.9934, 81.0550),
-            City("Puttalam", 8.0362, 79.8283),
-            City("Beruwala", 6.4788, 79.9823),
-            City("Akkaraipattu", 7.2172, 81.8524),
+            City("Veyangoda", 7.1535, 80.0597, "colombo"), // Default - Masjidul Haram, Veyangoda (Gampaha District)
+            City("Colombo", 6.9271, 79.8612, "colombo"),
+            City("Kandy", 7.2906, 80.6337, "kandy"),
+            City("Galle", 6.0535, 80.2210, "galle"),
+            City("Jaffna", 9.6615, 80.0255, "jaffna"),
+            City("Negombo", 7.2008, 79.8737, "colombo"),
+            City("Kalmunai", 7.4090, 81.8275, "batticaloa"),
+            City("Trincomalee", 8.5874, 81.2152, "trincomalee"),
+            City("Batticaloa", 7.7170, 81.7000, "batticaloa"),
+            City("Anuradhapura", 8.3114, 80.4037, "anuradhapura"),
+            City("Kurunegala", 7.4863, 80.3623, "kurunegala"),
+            City("Ratnapura", 6.7056, 80.3847, "ratnapura"),
+            City("Badulla", 6.9934, 81.0550, "badulla"),
+            City("Puttalam", 8.0362, 79.8283, null),
+            City("Beruwala", 6.4788, 79.9823, "colombo"),
+            City("Akkaraipattu", 7.2172, 81.8524, "batticaloa"),
         )
     }
 }

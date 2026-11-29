@@ -12,42 +12,86 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Dynamic prayer times for Sri Lanka.
+ * Prayer times for Sri Lanka.
  *
- * HOW DYNAMIC WORKS:
- * - Every time the app opens (and at midnight via refresh in ViewModel), it calls:
- *   https://api.aladhan.com/v1/timings/{DD-MM-YYYY}?latitude=..&longitude=..&method=3&school=0
- * - method=3  = Muslim World League - the default method for Sri Lanka on Aladhan/eSalah
- *              Fajr 18°, Isha 17°. Karachi (method=1) is also common in SL - change METHOD to 1 if your mosque uses it.
- * - school=0 = Shafi (standard) for Asr - majority in Sri Lanka. Set 1 for Hanafi Asr.
- * - timezone is Asia/Colombo (UTC+5:30) - API returns it based on lat/lng.
- * - Because it fetches by date, times automatically shift 1-2 mins/day through the year - no hardcoded table needed.
- * - If offline, falls back to DayTimes.fallback() so the app never shows blank.
+ * PRIMARY SOURCE - ACJU TIMETABLE (built into the app, see AcjuTimes):
+ * Sri Lankan mosques follow the ACJU (All Ceylon Jamiyyathul Ulama) zonal
+ * timetable, not a generic astronomical calculation. ACJU does not publish a
+ * developer API - it publishes monthly PDF timetables at acju.lk - so the
+ * official timetable for the whole year is built into the app instead.
+ * Times change day by day exactly as in the printed ACJU timetable, and the
+ * board works fully offline. The Aladhan API is still called (best effort)
+ * only to fetch the Hijri date for display, and as the time source for the
+ * one city without a verified ACJU dataset (Puttalam).
+ *
+ * FALLBACK - Aladhan API:
+ *   https://api.aladhan.com/v1/timings/{DD-MM-YYYY}?latitude=..&longitude=..&method=..&school=..
+ * If that also fails, DayTimes.fallback() is used so the app never shows blank.
  */
 object PrayerRepository {
+    private val NAMES = listOf(
+        "Fajr" to "الفجر", "Sunrise" to "الشروق", "Dhuhr" to "الظهر",
+        "Asr" to "العصر", "Maghrib" to "المغرب", "Isha" to "العشاء"
+    )
+
     suspend fun fetch(city: City, date: LocalDate = LocalDate.now(), settings: AppSettings = AppSettings()): DayTimes = withContext(Dispatchers.IO) {
+        // ACJU timetable first - it is the timetable Sri Lankan mosques follow.
+        acjuDay(city, date, settings)?.let { acju ->
+            val hijri = try { fetchHijri(city, date, settings) } catch (e: Exception) { null }
+            return@withContext if (hijri != null) acju.copy(hijri = hijri) else acju
+        }
         try {
-            val dateStr = date.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
-            val url = URL("https://api.aladhan.com/v1/timings/$dateStr?latitude=${city.lat}&longitude=${city.lng}&method=${settings.method}&school=${settings.asrSchool}")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 5000; readTimeout = 5000; requestMethod = "GET"
-            }
-            val text = conn.inputStream.bufferedReader().readText()
+            val text = callApi(city, date, settings)
             parse(text, date, settings)
         } catch (e: Exception) {
-            adjustedFallback(date, settings)
+            adjustedFallback(date, settings, city)
         }
     }
 
+    /** Today's times straight from the built-in ACJU timetable, with the user's
+     *  Iqamah offsets and Adhan corrections applied. Null if the city has no ACJU dataset. */
+    fun acjuDay(city: City, date: LocalDate, settings: AppSettings): DayTimes? {
+        val zone = city.acjuZone ?: return null
+        val t = AcjuTimes.times(zone, date) ?: return null
+        return DayTimes(
+            date = date,
+            hijri = "Hijri date available online",
+            source = "ACJU timetable • Sri Lanka (official)",
+            prayers = NAMES.mapIndexed { i, (name, ar) ->
+                Prayer(name, ar,
+                    t[i].plusMinutes(settings.adjustmentFor(name).toLong()),
+                    settings.iqamahFor(name),
+                    isPrayer = name != "Sunrise")
+            }
+        )
+    }
+
     /** Instant offline times with the user's Iqamah / correction settings applied.
-     *  Shown immediately on startup so the board never sits on a loading spinner,
-     *  then replaced by live API times when the fetch returns. */
-    fun adjustedFallback(date: LocalDate, settings: AppSettings): DayTimes {
+     *  Shown immediately on startup so the board never sits on a loading spinner.
+     *  For ACJU cities this is the exact ACJU timetable; other cities get the
+     *  approximate Colombo fallback until the API fetch returns. */
+    fun adjustedFallback(date: LocalDate, settings: AppSettings, city: City? = null): DayTimes {
+        if (city != null) acjuDay(city, date, settings)?.let { return it }
         val fb = DayTimes.fallback(date)
         return fb.copy(prayers = fb.prayers.map { pr ->
             pr.copy(time = pr.time.plusMinutes(settings.adjustmentFor(pr.name).toLong()),
                     iqamahOffsetMin = settings.iqamahFor(pr.name))
         })
+    }
+
+    private fun callApi(city: City, date: LocalDate, settings: AppSettings): String {
+        val dateStr = date.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+        val url = URL("https://api.aladhan.com/v1/timings/$dateStr?latitude=${city.lat}&longitude=${city.lng}&method=${settings.method}&school=${settings.asrSchool}")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5000; readTimeout = 5000; requestMethod = "GET"
+        }
+        return conn.inputStream.bufferedReader().readText()
+    }
+
+    private fun fetchHijri(city: City, date: LocalDate, settings: AppSettings): String? {
+        val root = JSONObject(callApi(city, date, settings)).getJSONObject("data")
+        val hijriObj = root.getJSONObject("date").getJSONObject("hijri")
+        return "${hijriObj.getString("day")} ${hijriObj.getJSONObject("month").getString("en")} ${hijriObj.getString("year")} AH"
     }
 
     private fun parse(json: String, date: LocalDate, settings: AppSettings): DayTimes {
@@ -63,7 +107,7 @@ object PrayerRepository {
         }
         return DayTimes(
             date = date, hijri = hijri, source = "Live • Aladhan • Muslim World League • Shafi Asr",
-            prayers = listOf("Fajr" to "الفجر", "Sunrise" to "الشروق", "Dhuhr" to "الظهر", "Asr" to "العصر", "Maghrib" to "المغرب", "Isha" to "العشاء").map { (name, ar) ->
+            prayers = NAMES.map { (name, ar) ->
                 Prayer(name, ar,
                     parseTime(name).plusMinutes(settings.adjustmentFor(name).toLong()),
                     settings.iqamahFor(name),
