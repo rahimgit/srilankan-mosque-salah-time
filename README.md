@@ -15,7 +15,7 @@ Times vary 1-4 mins by city and shift daily through the year.
   1. Before Adhan: counts down to next Adhan, shows its Iqamah time
   2. After Adhan: switches to big **IQAMAH IN 00:14:32** countdown with progress bar until Iqamah
   - Default offsets (common in SL mosques): Fajr +20m, Dhuhr +15m, Asr +15m, Maghrib +10m, Isha +15m
-  - Edit them in `model/Models.kt` → `IqamahDefaults` to match your local mosque
+  - Change them on screen in **⚙ Settings** (saved on the device) — no code changes needed
 - **Offline fallback** — if no internet, shows Colombo approx. times so screen is never blank
 - Hijri date, next-prayer highlighting, live clock (updates every second)
 
@@ -36,7 +36,10 @@ app/src/main/java/com/salah/srilanka/
 ```
 
 ## Customising for your mosque
-- Iqamah times differ by mosque — change `IqamahDefaults` once, or add a Settings screen storing per-prayer offsets in SharedPreferences.
+- **Settings screen (v1.1)** — tap **⚙ Settings** on the TV board or phone view:
+  - *Timing:* city/location, calculation method, Asr (Shafi/Hanafi), Iqamah minutes per prayer, +/- minute Adhan correction per prayer, Jummah Iqamah time
+  - *Look & feel:* theme (Light / Emerald / Classic Dark / Midnight / Royal Blue), text size (Small/Normal/Large), clock seconds on/off, mosque name & area, announcement text
+  - Everything is stored in SharedPreferences (`settings/AppSettings.kt`) and applies live when you go back — no restart, no code edits.
 - Friday Jumu'ah: many SL mosques fix Iqamah ~1:00 PM regardless of Dhuhr — constant `JUMUAH_FIXED` is included as a starting point.
 - Notifications / Adhan sound: add WorkManager + a notification 10 mins before Iqamah — structure already separates repository from UI to make this easy.
 
