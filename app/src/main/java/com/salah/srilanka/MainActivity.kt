@@ -42,7 +42,7 @@ fun SalahApp() {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(SettingsStore.load(context)) }
     val city = settings.city()
-    var day by remember { mutableStateOf<DayTimes?>(null) }
+    var day by remember { mutableStateOf<DayTimes>(PrayerRepository.adjustedFallback(LocalDate.now(ZoneId.of("Asia/Colombo")), settings)) }
     var now by remember { mutableStateOf(LocalDateTime.now(ZoneId.of("Asia/Colombo"))) }
 
     LaunchedEffect(settings) { day = PrayerRepository.fetch(city, LocalDate.now(ZoneId.of("Asia/Colombo")), settings) }
@@ -75,9 +75,7 @@ fun SalahApp() {
             }
 
             val currentDay = day
-            if (currentDay == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Green) }
-            } else {
+            run {
                 val (nextPrayer, nextAdhanIn, iqamahPrayer, iqamahIn) = remember(now, currentDay) {
                     computeCountdowns(currentDay, now)
                 }
