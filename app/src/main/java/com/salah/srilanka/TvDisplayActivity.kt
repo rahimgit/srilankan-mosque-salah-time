@@ -79,7 +79,7 @@ fun TvBoard() {
     val mosqueName = settings.mosqueName
     val mosqueArea = settings.mosqueArea
     val scale = settings.textScale
-    var day by remember { mutableStateOf<DayTimes?>(null) }
+    var day by remember { mutableStateOf<DayTimes>(PrayerRepository.adjustedFallback(LocalDate.now(ZoneId.of("Asia/Colombo")), settings)) }
     var now by remember { mutableStateOf(LocalDateTime.now(ZoneId.of("Asia/Colombo"))) }
 
     LaunchedEffect(settings) { day = PrayerRepository.fetch(city, LocalDate.now(ZoneId.of("Asia/Colombo")), settings) }
@@ -98,10 +98,6 @@ fun TvBoard() {
     val t = theme
     Box(Modifier.fillMaxSize().background(t.bg).padding(18.dp)) {
         val d = day
-        if (d == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = t.accent) }
-            return@Box
-        }
         val state = remember(now, d) { computeCountdowns(d, now) }
         val active = state.iqamah ?: state.next
         val countdown = state.iqamahIn ?: state.nextIn
