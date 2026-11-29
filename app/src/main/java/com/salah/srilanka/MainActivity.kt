@@ -16,7 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import com.salah.srilanka.data.PrayerRepository
+import com.salah.srilanka.settings.SettingsStore
 import com.salah.srilanka.model.*
 import kotlinx.coroutines.delay
 import java.time.*
@@ -36,20 +39,21 @@ private val fmt12 = DateTimeFormatter.ofPattern("hh:mm a")
 
 @Composable
 fun SalahApp() {
-    var city by remember { mutableStateOf(City.SRI_LANKA.first()) } // Colombo default
+    val context = LocalContext.current
+    var settings by remember { mutableStateOf(SettingsStore.load(context)) }
+    val city = settings.city()
     var day by remember { mutableStateOf<DayTimes?>(null) }
     var now by remember { mutableStateOf(LocalDateTime.now(ZoneId.of("Asia/Colombo"))) }
-    var cityMenu by remember { mutableStateOf(false) }
 
-    // Load / reload when city changes - dynamic daily fetch
-    LaunchedEffect(city) { day = PrayerRepository.fetch(city, LocalDate.now(ZoneId.of("Asia/Colombo"))) }
-    // Tick every second for countdowns + auto-refresh at midnight
+    LaunchedEffect(settings) { day = PrayerRepository.fetch(city, LocalDate.now(ZoneId.of("Asia/Colombo")), settings) }
     LaunchedEffect(Unit) {
         var lastDate = LocalDate.now(ZoneId.of("Asia/Colombo"))
         while (true) {
             now = LocalDateTime.now(ZoneId.of("Asia/Colombo"))
+            val fresh = SettingsStore.load(context)
+            if (fresh != settings) settings = fresh
             val today = now.toLocalDate()
-            if (today != lastDate) { lastDate = today; day = PrayerRepository.fetch(city, today) }
+            if (today != lastDate) { lastDate = today; day = PrayerRepository.fetch(settings.city(), today, settings) }
             delay(1000)
         }
     }
@@ -63,17 +67,11 @@ fun SalahApp() {
                 day?.let { Text(it.hijri, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
 
                 Spacer(Modifier.height(12.dp))
-                // City picker - times differ by city across Sri Lanka
-                Box {
-                    OutlinedButton(onClick = { cityMenu = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
-                        Text("📍 ${city.name}  ▾")
-                    }
-                    DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
-                        City.SRI_LANKA.forEach { c ->
-                            DropdownMenuItem(text = { Text(c.name) }, onClick = { city = c; cityMenu = false })
-                        }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {}, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("📍 ${city.name}") }
+                    OutlinedButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("⚙ Settings") }
                 }
+                Text(settings.mosqueName + " • " + settings.mosqueArea, color = Color.White.copy(.85f), fontSize = 12.sp)
             }
 
             val currentDay = day
@@ -95,7 +93,7 @@ fun SalahApp() {
                         if (iqamahPrayer != null && iqamahIn != null) {
                             // Adhan has happened, we are waiting for Iqamah - THIS is the Iqamah countdown
                             Text("IQAMAH IN", color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(formatDuration(iqamahIn), fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Green)
+                            Text(formatDuration(iqamahIn), fontSize = (42 * settings.textScale).sp, fontWeight = FontWeight.Bold, color = Green)
                             Text("${iqamahPrayer.name} Iqamah at ${iqamahPrayer.iqamahTime.format(fmt12)}  •  Adhan was ${iqamahPrayer.time.format(fmt12)}",
                                 fontSize = 13.sp, color = Color.Gray)
                             LinearProgressIndicator(
@@ -105,7 +103,7 @@ fun SalahApp() {
                         } else if (nextPrayer != null && nextAdhanIn != null) {
                             Text("NEXT PRAYER", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text(nextPrayer.name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                            Text(formatDuration(nextAdhanIn), fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Green)
+                            Text(formatDuration(nextAdhanIn), fontSize = (42 * settings.textScale).sp, fontWeight = FontWeight.Bold, color = Green)
                             Text("Adhan ${nextPrayer.time.format(fmt12)}  •  Iqamah ${nextPrayer.iqamahTime.format(fmt12)}", fontSize = 13.sp, color = Color.Gray)
                         } else {
                             Text("All prayers completed for today", fontWeight = FontWeight.Bold)
@@ -136,7 +134,7 @@ fun SalahApp() {
                     }
                     item {
                         Spacer(Modifier.height(8.dp))
-                        Text("Source: ${currentDay.source}\nTimezone: Asia/Colombo (UTC+5:30) • Auto-updates daily at midnight\nIqamah offsets: Fajr +20m, Dhuhr +15m, Asr +15m, Maghrib +10m, Isha +15m — edit in Models.kt / IqamahDefaults to match your mosque. On Friday, many mosques fix Jumu'ah Iqamah around 1:00 PM.",
+                        Text("Source: ${currentDay.source}\nTimezone: Asia/Colombo (UTC+5:30) • Auto-updates daily at midnight\nTap ⚙ Settings to change Iqamah times, Adhan corrections, city, calculation method, theme and text size — no code changes needed.",
                             fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(bottom = 20.dp))
                     }
                 }
