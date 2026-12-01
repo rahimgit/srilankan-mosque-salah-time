@@ -160,7 +160,7 @@ fun TvBoard() {
 
                 // ===== CENTRE COLUMN - TODAY'S PRAYER TIMES =====
                 Card(Modifier.weight(1.55f).fillMaxHeight(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
-                    Column(Modifier.padding(18.dp)) {
+                    Column(Modifier.padding(14.dp)) {
                         Text("TODAY'S PRAYER TIMES", color = t.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth()) {
@@ -172,12 +172,12 @@ fun TvBoard() {
                         d.prayers.forEach { p ->
                             val hl = p == active
                             Card(
-                                Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                Modifier.fillMaxWidth().padding(vertical = 2.dp),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = CardDefaults.cardColors(containerColor = if (hl && t == DisplayTheme.LIGHT) Color(0xFFDFF3E4) else if (hl) t.accent.copy(alpha = .15f) else t.panel),
                                 border = if (hl) BorderStroke(1.5.dp, t.azan) else null
                             ) {
-                                Row(Modifier.fillMaxWidth().padding(vertical = 9.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${p.name.uppercase()} ${p.arabic}", Modifier.weight(1.2f), color = t.text, fontSize = (18 * scale).sp, fontWeight = if (hl) FontWeight.Bold else FontWeight.Medium)
                                     Text(p.time.format(fmt), Modifier.weight(0.75f), color = t.azan, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
                                     Text(if (p.isPrayer) p.iqamahTime.format(fmt) else "—", Modifier.weight(0.75f), color = t.accent, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
@@ -186,7 +186,7 @@ fun TvBoard() {
                         }
                         // Jummah row - as in video (Fri Dhuhr Azan, Iqamah ~1:20 in demo; SL default 1:00, editable)
                         val dhuhr = d.prayers.find { it.name == "Dhuhr" }
-                        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp, horizontal = 8.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp, horizontal = 8.dp)) {
                             Text("JUMMAH جمعة", Modifier.weight(1.2f), color = t.text, fontSize = (18 * scale).sp, fontWeight = FontWeight.Medium)
                             Text(dhuhr?.time?.format(fmt) ?: "—", Modifier.weight(0.75f), color = t.azan, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                             Text(settings.jummahTime().format(fmt), Modifier.weight(0.75f), color = t.accent, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
@@ -207,10 +207,10 @@ fun TvBoard() {
                         // Sahr ends = Fajr, Iftar = Maghrib - real SL values from today's fetch
                         val fajr = d.prayers.find { it.name == "Fajr" }; val magh = d.prayers.find { it.name == "Maghrib" }
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
-                            Column(Modifier.padding(12.dp)) { Text("SAHR ENDS", color = t.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(fajr?.time?.format(fmt) ?: "—", color = t.azan, fontWeight = FontWeight.Bold) }
+                            Column(Modifier.padding(10.dp)) { Text("SAHR ENDS", color = t.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(fajr?.time?.format(fmt) ?: "—", color = t.azan, fontWeight = FontWeight.Bold) }
                         }
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
-                            Column(Modifier.padding(12.dp)) { Text("IFTAR", color = t.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(magh?.time?.format(fmt) ?: "—", color = t.accent, fontWeight = FontWeight.Bold) }
+                            Column(Modifier.padding(10.dp)) { Text("IFTAR", color = t.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold); Text(magh?.time?.format(fmt) ?: "—", color = t.accent, fontWeight = FontWeight.Bold) }
                         }
                     }
                     InfoCard(t, "TOMORROW", tomorrow)
@@ -240,7 +240,7 @@ fun TvBoard() {
                     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = t.accent)) {
                         Text("ANNOUNCEMENT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
-                    Text("  " + settings.announcement, color = t.text, fontSize = (14 * scale).sp)
+                    Text("  " + settings.announcement, color = t.text, fontSize = (14 * scale).sp, modifier = Modifier.weight(1f), maxLines = 1)
                 }
             }
         }
