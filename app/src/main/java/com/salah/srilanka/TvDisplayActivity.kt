@@ -65,9 +65,9 @@ class TvDisplayActivity : ComponentActivity() {
 @Composable
 private fun InfoCard(theme: DisplayTheme, label: String, value: String, valueColor: Color = Color.Unspecified, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = theme.panel)) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(10.dp)) {
             Text(label, color = theme.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text(value, color = if (valueColor == Color.Unspecified) theme.text else valueColor, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = if (valueColor == Color.Unspecified) theme.text else valueColor, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -134,9 +134,9 @@ fun TvBoard() {
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
 
                 // ===== LEFT COLUMN =====
-                Column(Modifier.weight(0.95f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(0.95f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
-                        Column(Modifier.padding(14.dp)) {
+                        Column(Modifier.padding(10.dp)) {
                             Text(now.format(DateTimeFormatter.ofPattern("EEEE")).uppercase(), color = t.azan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(now.format(DateTimeFormatter.ofPattern("d MMM yyyy")).uppercase(), color = t.text, fontSize = 13.sp)
                             Text(now.format(DateTimeFormatter.ofPattern(if (settings.showSeconds) "hh:mm:ss a" else "hh:mm a")), color = t.text, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold)
@@ -145,7 +145,7 @@ fun TvBoard() {
                     // Countdown - mint/green card in video. Switches to IQAMAH IN after Azan.
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = if (t == DisplayTheme.LIGHT) Color(0xFFDFF3E4) else t.panel)) {
-                        Column(Modifier.padding(14.dp)) {
+                        Column(Modifier.padding(10.dp)) {
                             Text(
                                 if (active == null) "ALL PRAYERS DONE" else if (isIqamah) "${active.name.uppercase()} IQAMAH IN" else "${active.name.uppercase()} STARTS IN",
                                 color = t.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -156,7 +156,6 @@ fun TvBoard() {
                     InfoCard(t, "TEMPERATURE", "29°C", modifier = Modifier) // placeholder - wire a weather API for live temp
                     InfoCard(t, "HIJRI DATE", d.hijri, t.accent)
                     InfoCard(t, "DATE", now.format(DateTimeFormatter.ofPattern("d MMMM yyyy")))
-                    Button(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }, colors = ButtonDefaults.buttonColors(containerColor = t.panel)) { Text("⚙ Settings", color = t.text, fontSize = 12.sp) }
                 }
 
                 // ===== CENTRE COLUMN - TODAY'S PRAYER TIMES =====
@@ -196,9 +195,9 @@ fun TvBoard() {
                 }
 
                 // ===== RIGHT COLUMN =====
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
-                        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("QURAN 2:43", color = t.azan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text("وَأَقِيمُوا الصَّلَاةَ", color = t.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                             Text("AND ESTABLISH PRAYER", color = t.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -216,7 +215,7 @@ fun TvBoard() {
                     }
                     InfoCard(t, "TOMORROW", tomorrow)
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("🕌", fontSize = 24.sp, modifier = Modifier.padding(end = 10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(mosqueName, color = t.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -226,6 +225,11 @@ fun TvBoard() {
                         }
                     }
                     InfoCard(t, "SOURCE", "Live • MWL • Asia/Colombo", t.muted)
+                    Button(
+                        onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = t.accent)
+                    ) { Text("⚙ Settings", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
                 }
             }
 
