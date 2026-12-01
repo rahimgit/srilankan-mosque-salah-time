@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.salah.srilanka.data.PrayerRepository
 import com.salah.srilanka.settings.SettingsStore
 import com.salah.srilanka.model.*
@@ -106,6 +108,20 @@ fun TvBoard() {
             val cur = state.iqamah?.name
             if (prevIqamahName != null && cur == null && settings.beepOnIqamah) IqamahBeep.play()
             prevIqamahName = cur
+        }
+
+        // Full-screen Iqamah popup while the countdown runs, then the dua
+        // screensaver while the congregation prayer is in progress
+        val saverPrayer = remember(now, d) { screensaverPrayer(d, now) }
+        val popupProps = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
+        if (state.iqamah != null && state.iqamahIn != null) {
+            Dialog(onDismissRequest = {}, properties = popupProps) {
+                IqamahFullScreen(state.iqamah!!, state.iqamahIn!!, scale)
+            }
+        } else if (saverPrayer != null) {
+            Dialog(onDismissRequest = {}, properties = popupProps) {
+                DuaScreensaver(saverPrayer.name, now, scale)
+            }
         }
         val active = state.iqamah ?: state.next
         val countdown = state.iqamahIn ?: state.nextIn

@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.salah.srilanka.data.PrayerRepository
 import com.salah.srilanka.settings.SettingsStore
 import com.salah.srilanka.model.*
@@ -90,6 +92,20 @@ fun SalahApp() {
                     val cur = iqamahPrayer?.name
                     if (prevIqamahName != null && cur == null && settings.beepOnIqamah) IqamahBeep.play()
                     prevIqamahName = cur
+                }
+
+                // Full-screen Iqamah popup while the countdown runs, then the
+                // dua screensaver while the prayer is in progress
+                val saverPrayer = remember(now, currentDay) { screensaverPrayer(currentDay, now) }
+                val popupProps = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
+                if (iqamahPrayer != null && iqamahIn != null) {
+                    Dialog(onDismissRequest = {}, properties = popupProps) {
+                        IqamahFullScreen(iqamahPrayer!!, iqamahIn!!, settings.textScale)
+                    }
+                } else if (saverPrayer != null) {
+                    Dialog(onDismissRequest = {}, properties = popupProps) {
+                        DuaScreensaver(saverPrayer.name, now, settings.textScale)
+                    }
                 }
 
                 // === IQAMAH / NEXT PRAYER COUNTDOWN CARD ===
