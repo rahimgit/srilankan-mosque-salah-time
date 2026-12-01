@@ -118,6 +118,7 @@ fun SettingsScreen(onDone: () -> Unit) {
                 Text("Beep when Iqamah time is reached", Modifier.weight(1f), fontSize = 16.sp)
                 Switch(checked = s.beepOnIqamah, onCheckedChange = { update(s.copy(beepOnIqamah = it)) })
             }
+            Stepper("Dua screensaver duration", "${s.saverMinutes} min", { update(s.copy(saverMinutes = (s.saverMinutes - 1).coerceAtLeast(1))) }, { update(s.copy(saverMinutes = (s.saverMinutes + 1).coerceAtMost(30))) })
 
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(s.mosqueName, { update(s.copy(mosqueName = it)) }, label = { Text("Mosque name") }, modifier = Modifier.fillMaxWidth())

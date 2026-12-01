@@ -112,7 +112,7 @@ fun TvBoard() {
 
         // Full-screen Iqamah popup while the countdown runs, then the dua
         // screensaver while the congregation prayer is in progress
-        val saverPrayer = remember(now, d) { screensaverPrayer(d, now) }
+        val saverPrayer = remember(now, d, settings.saverMinutes) { screensaverPrayer(d, now, settings.saverMinutes.toLong()) }
         val popupProps = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
         if (state.iqamah != null && state.iqamahIn != null) {
             Dialog(onDismissRequest = {}, properties = popupProps) {

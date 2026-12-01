@@ -36,6 +36,7 @@ data class AppSettings(
     val textScale: Float = 1.0f,         // 0.85 small, 1.0 normal, 1.15 large
     val showSeconds: Boolean = true,
     val beepOnIqamah: Boolean = true,    // loud beep when the Iqamah countdown reaches zero
+    val saverMinutes: Int = 3,           // how long the dua screensaver shows after Iqamah (minutes)
     val mosqueName: String = "MASJIDUL HARAM",
     val mosqueArea: String = "Veyangoda, Sri Lanka",
     val announcement: String = "Assalamu Alaikum! Please keep mobile phones silent."
@@ -105,6 +106,7 @@ object SettingsStore {
             textScale = p.getFloat("textScale", d.textScale),
             showSeconds = p.getBoolean("showSeconds", d.showSeconds),
             beepOnIqamah = p.getBoolean("beepOnIqamah", d.beepOnIqamah),
+            saverMinutes = p.getInt("saverMinutes", d.saverMinutes),
             mosqueName = p.getString("mosqueName", d.mosqueName) ?: d.mosqueName,
             mosqueArea = p.getString("mosqueArea", d.mosqueArea) ?: d.mosqueArea,
             announcement = p.getString("announcement", d.announcement) ?: d.announcement
@@ -127,6 +129,7 @@ object SettingsStore {
             .putFloat("textScale", s.textScale)
             .putBoolean("showSeconds", s.showSeconds)
             .putBoolean("beepOnIqamah", s.beepOnIqamah)
+            .putInt("saverMinutes", s.saverMinutes)
             .putString("mosqueName", s.mosqueName).putString("mosqueArea", s.mosqueArea)
             .putString("announcement", s.announcement)
             .apply()

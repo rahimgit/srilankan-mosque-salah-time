@@ -96,7 +96,7 @@ fun SalahApp() {
 
                 // Full-screen Iqamah popup while the countdown runs, then the
                 // dua screensaver while the prayer is in progress
-                val saverPrayer = remember(now, currentDay) { screensaverPrayer(currentDay, now) }
+                val saverPrayer = remember(now, currentDay, settings.saverMinutes) { screensaverPrayer(currentDay, now, settings.saverMinutes.toLong()) }
                 val popupProps = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
                 if (iqamahPrayer != null && iqamahIn != null) {
                     Dialog(onDismissRequest = {}, properties = popupProps) {
