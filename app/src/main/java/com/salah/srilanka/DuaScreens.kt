@@ -156,7 +156,7 @@ fun DuaScreensaver(prayerName: String, now: LocalDateTime, scale: Float) {
  * still going on (within [minutes] of the Iqamah time), or null.
  * Used to decide when to show the dua screensaver.
  */
-fun screensaverPrayer(day: DayTimes, now: LocalDateTime, minutes: Long = 20): Prayer? {
+fun screensaverPrayer(day: DayTimes, now: LocalDateTime, minutes: Long = 3): Prayer? {
     val today = now.toLocalDate()
     return day.prayers.filter { it.isPrayer }.lastOrNull { p ->
         val iq = LocalDateTime.of(today, p.iqamahTime)
