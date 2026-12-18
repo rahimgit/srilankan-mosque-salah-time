@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Intent
@@ -70,6 +71,42 @@ private fun InfoCard(theme: DisplayTheme, label: String, value: String, valueCol
             Text(value, color = if (valueColor == Color.Unspecified) theme.text else valueColor, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
+}
+
+/** Quran verses for the right-column card — rotates every hour, works offline. */
+private data class QuranVerse(val ref: String, val arabic: String, val meaning: String)
+
+private val QURAN_VERSES = listOf(
+    QuranVerse("QURAN 2:43", "وَأَقِيمُوا الصَّلَاةَ", "AND ESTABLISH PRAYER"),
+    QuranVerse("QURAN 2:45", "وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", "SEEK HELP THROUGH PATIENCE AND PRAYER"),
+    QuranVerse("QURAN 2:152", "فَاذْكُرُونِي أَذْكُرْكُمْ", "SO REMEMBER ME; I WILL REMEMBER YOU"),
+    QuranVerse("QURAN 2:186", "فَإِنِّي قَرِيبٌ", "INDEED, I AM NEAR"),
+    QuranVerse("QURAN 2:201", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً", "OUR LORD, GIVE US GOOD IN THIS WORLD"),
+    QuranVerse("QURAN 2:216", "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", "PERHAPS YOU DISLIKE A THING AND IT IS GOOD FOR YOU"),
+    QuranVerse("QURAN 2:286", "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", "ALLAH DOES NOT BURDEN A SOUL BEYOND ITS CAPACITY"),
+    QuranVerse("QURAN 3:8", "رَبَّنَا لَا تُزِغْ قُلُوبَنَا", "OUR LORD, DO NOT LET OUR HEARTS DEVIATE"),
+    QuranVerse("QURAN 3:139", "وَلَا تَهِنُوا وَلَا تَحْزَنُوا", "DO NOT WEAKEN AND DO NOT GRIEVE"),
+    QuranVerse("QURAN 3:160", "إِن يَنصُرْكُمُ اللَّهُ فَلَا غَالِبَ لَكُمْ", "IF ALLAH HELPS YOU, NONE CAN OVERCOME YOU"),
+    QuranVerse("QURAN 8:46", "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", "INDEED, ALLAH IS WITH THE PATIENT"),
+    QuranVerse("QURAN 13:28", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "VERILY, IN THE REMEMBRANCE OF ALLAH DO HEARTS FIND REST"),
+    QuranVerse("QURAN 14:7", "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ", "IF YOU ARE GRATEFUL, I WILL SURELY INCREASE YOU"),
+    QuranVerse("QURAN 20:114", "وَقُل رَّبِّ زِدْنِي عِلْمًا", "SAY: MY LORD, INCREASE ME IN KNOWLEDGE"),
+    QuranVerse("QURAN 21:87", "لَّا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ", "THERE IS NO DEITY EXCEPT YOU; EXALTED ARE YOU"),
+    QuranVerse("QURAN 39:53", "لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ", "DO NOT DESPAIR OF THE MERCY OF ALLAH"),
+    QuranVerse("QURAN 40:60", "ادْعُونِي أَسْتَجِبْ لَكُمْ", "CALL UPON ME; I WILL RESPOND TO YOU"),
+    QuranVerse("QURAN 50:16", "وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ", "WE ARE CLOSER TO HIM THAN HIS JUGULAR VEIN"),
+    QuranVerse("QURAN 55:13", "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ", "SO WHICH OF THE FAVORS OF YOUR LORD WOULD YOU DENY?"),
+    QuranVerse("QURAN 57:4", "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ", "HE IS WITH YOU WHEREVER YOU ARE"),
+    QuranVerse("QURAN 65:3", "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", "WHOEVER RELIES UPON ALLAH — HE IS SUFFICIENT FOR HIM"),
+    QuranVerse("QURAN 93:3", "مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ", "YOUR LORD HAS NOT FORSAKEN YOU, NOR HAS HE DETESTED YOU"),
+    QuranVerse("QURAN 94:6", "إِنَّ مَعَ الْعُسْرِ يُسْرًا", "INDEED, WITH HARDSHIP COMES EASE"),
+    QuranVerse("QURAN 112:1", "قُلْ هُوَ اللَّهُ أَحَدٌ", "SAY: HE IS ALLAH, THE ONE")
+)
+
+/** One verse per hour; the day offset stops the same verse landing on the same hour daily. */
+private fun verseForHour(now: LocalDateTime): QuranVerse {
+    val slot = now.toLocalDate().toEpochDay() * 24 + now.hour
+    return QURAN_VERSES[Math.floorMod(slot, QURAN_VERSES.size.toLong()).toInt()]
 }
 
 @Composable
@@ -196,11 +233,20 @@ fun TvBoard() {
 
                 // ===== RIGHT COLUMN =====
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Quran verse card — changes every hour (board recomposes each second)
+                    val verse = verseForHour(now)
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = t.panel)) {
                         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("QURAN 2:43", color = t.azan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("وَأَقِيمُوا الصَّلَاةَ", color = t.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                            Text("AND ESTABLISH PRAYER", color = t.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(verse.ref, color = t.azan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                verse.arabic, color = t.text, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2,
+                                fontSize = when {
+                                    verse.arabic.length <= 25 -> 26.sp
+                                    verse.arabic.length <= 40 -> 22.sp
+                                    else -> 19.sp
+                                }
+                            )
+                            Text(verse.meaning, color = t.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
