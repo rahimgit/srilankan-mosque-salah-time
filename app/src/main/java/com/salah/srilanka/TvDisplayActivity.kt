@@ -171,7 +171,7 @@ fun TvBoard() {
     val t = theme
     Box(Modifier.fillMaxSize().background(t.bg).padding(18.dp)) {
         val d = day
-        val state = remember(now, d) { computeCountdowns(d, now) }
+        val state = remember(now, d) { computeCountdowns(d, now, settings.jummahTime()) }
 
         // Loud beep the moment the Iqamah countdown finishes
         var prevIqamahName by remember { mutableStateOf<String?>(null) }
@@ -183,11 +183,11 @@ fun TvBoard() {
 
         // Full-screen Iqamah popup while the countdown runs, then the dua
         // screensaver while the congregation prayer is in progress
-        val saverPrayer = remember(now, d, settings.saverMinutes) { screensaverPrayer(d, now, settings.saverMinutes.toLong()) }
+        val saverPrayer = remember(now, d, settings.saverMinutes) { screensaverPrayer(d, now, settings.saverMinutes.toLong(), settings.jummahTime()) }
         val popupProps = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
         if (state.iqamah != null && state.iqamahIn != null) {
             Dialog(onDismissRequest = {}, properties = popupProps) {
-                IqamahFullScreen(state.iqamah!!, state.iqamahIn!!, scale)
+                IqamahFullScreen(state.iqamah!!, state.iqamahIn!!, scale, state.iqamah!!.effectiveIqamah(now.toLocalDate(), settings.jummahTime()))
             }
         } else if (saverPrayer != null) {
             Dialog(onDismissRequest = {}, properties = popupProps) {
@@ -223,7 +223,7 @@ fun TvBoard() {
                             Text(if (countdown != null) formatDuration(countdown) else "—", color = t.accent, fontSize = (30 * scale).sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (active != null) InfoCard(t, "JAMA'AT TIME", active.iqamahTime.format(fmt), t.accent)
+                    if (active != null) InfoCard(t, "JAMA'AT TIME", active.effectiveIqamah(now.toLocalDate(), settings.jummahTime()).format(fmt), t.accent)
                     InfoCard(t, "TEMPERATURE", "29°C", modifier = Modifier) // placeholder - wire a weather API for live temp
                     InfoCard(t, "HIJRI DATE", d.hijri, t.accent)
                     InfoCard(t, "DATE", now.format(DateTimeFormatter.ofPattern("d MMMM yyyy")))
@@ -251,7 +251,7 @@ fun TvBoard() {
                                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${p.name.uppercase()} ${p.arabic}", Modifier.weight(1.2f), color = t.text, fontSize = (18 * scale).sp, fontWeight = if (hl) FontWeight.Bold else FontWeight.Medium)
                                     Text(p.time.format(fmt), Modifier.weight(0.75f), color = t.azan, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
-                                    Text(if (p.isPrayer) p.iqamahTime.format(fmt) else "—", Modifier.weight(0.75f), color = t.accent, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (p.isPrayer) p.effectiveIqamah(now.toLocalDate(), settings.jummahTime()).format(fmt) else "—", Modifier.weight(0.75f), color = t.accent, fontSize = (18 * scale).sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }

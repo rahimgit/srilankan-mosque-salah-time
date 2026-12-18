@@ -92,7 +92,7 @@ fun SalahApp() {
             val currentDay = day
             run {
                 val (nextPrayer, nextAdhanIn, iqamahPrayer, iqamahIn) = remember(now, currentDay) {
-                    computeCountdowns(currentDay, now)
+                    computeCountdowns(currentDay, now, settings.jummahTime())
                 }
 
                 // Loud beep the moment the Iqamah countdown finishes
@@ -105,11 +105,11 @@ fun SalahApp() {
 
                 // Full-screen Iqamah popup while the countdown runs, then the
                 // dua screensaver while the prayer is in progress
-                val saverPrayer = remember(now, currentDay, settings.saverMinutes) { screensaverPrayer(currentDay, now, settings.saverMinutes.toLong()) }
+                val saverPrayer = remember(now, currentDay, settings.saverMinutes) { screensaverPrayer(currentDay, now, settings.saverMinutes.toLong(), settings.jummahTime()) }
                 val popupProps = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
                 if (iqamahPrayer != null && iqamahIn != null) {
                     Dialog(onDismissRequest = {}, properties = popupProps) {
-                        IqamahFullScreen(iqamahPrayer!!, iqamahIn!!, settings.textScale)
+                        IqamahFullScreen(iqamahPrayer!!, iqamahIn!!, settings.textScale, iqamahPrayer!!.effectiveIqamah(now.toLocalDate(), settings.jummahTime()))
                     }
                 } else if (saverPrayer != null) {
                     Dialog(onDismissRequest = {}, properties = popupProps) {
@@ -129,17 +129,17 @@ fun SalahApp() {
                             // Adhan has happened, we are waiting for Iqamah - THIS is the Iqamah countdown
                             Text("IQAMAH IN", color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text(formatDuration(iqamahIn), fontSize = (42 * settings.textScale).sp, fontWeight = FontWeight.Bold, color = Green)
-                            Text("${iqamahPrayer.name} Iqamah at ${iqamahPrayer.iqamahTime.format(fmt12)}  •  Adhan was ${iqamahPrayer.time.format(fmt12)}",
+                            Text("${iqamahPrayer.name} Iqamah at ${iqamahPrayer.effectiveIqamah(now.toLocalDate(), settings.jummahTime()).format(fmt12)}  •  Adhan was ${iqamahPrayer.time.format(fmt12)}",
                                 fontSize = 13.sp, color = Color.Gray)
                             LinearProgressIndicator(
-                                progress = { 1f - (iqamahIn.seconds.toFloat() / (iqamahPrayer.iqamahOffsetMin * 60f)) },
+                                progress = { val span = java.time.Duration.between(iqamahPrayer.time, iqamahPrayer.effectiveIqamah(now.toLocalDate(), settings.jummahTime())).seconds.coerceAtLeast(1); 1f - (iqamahIn.seconds.toFloat() / span) },
                                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp), color = Gold
                             )
                         } else if (nextPrayer != null && nextAdhanIn != null) {
                             Text("NEXT PRAYER", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text(nextPrayer.name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Text(formatDuration(nextAdhanIn), fontSize = (42 * settings.textScale).sp, fontWeight = FontWeight.Bold, color = Green)
-                            Text("Adhan ${nextPrayer.time.format(fmt12)}  •  Iqamah ${nextPrayer.iqamahTime.format(fmt12)}", fontSize = 13.sp, color = Color.Gray)
+                            Text("Adhan ${nextPrayer.time.format(fmt12)}  •  Iqamah ${nextPrayer.effectiveIqamah(now.toLocalDate(), settings.jummahTime()).format(fmt12)}", fontSize = 13.sp, color = Color.Gray)
                         } else {
                             Text("All prayers completed for today", fontWeight = FontWeight.Bold)
                             Text("Fajr tomorrow will load at midnight", color = Color.Gray, fontSize = 13.sp)
@@ -159,7 +159,7 @@ fun SalahApp() {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("${p.name}  ${p.arabic}", fontWeight = if (isNext || isIqamahNow) FontWeight.Bold else FontWeight.Medium, fontSize = 16.sp)
-                                    if (p.isPrayer) Text("Iqamah ${p.iqamahTime.format(fmt12)}  (+${p.iqamahOffsetMin} min)", fontSize = 12.sp, color = Color.Gray)
+                                    if (p.isPrayer) Text("Iqamah ${p.effectiveIqamah(now.toLocalDate(), settings.jummahTime()).format(fmt12)}", fontSize = 12.sp, color = Color.Gray)
                                     else Text("No Iqamah", fontSize = 12.sp, color = Color.Gray)
                                 }
                                 Text(p.time.format(fmt12), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = if (isNext) Green else Color.Black)
@@ -179,11 +179,12 @@ fun SalahApp() {
 }
 
 /** Returns: nextPrayer, timeUntilAdhan, iqamahPrayer (if we are between Adhan and Iqamah), timeUntilIqamah */
-fun computeCountdowns(day: DayTimes, now: LocalDateTime): CountdownState {
+fun computeCountdowns(day: DayTimes, now: LocalDateTime, jummahIqamah: LocalTime = LocalTime.of(13, 0)): CountdownState {
     val today = now.toLocalDate()
     for (p in day.prayers.filter { it.isPrayer }) {
         val adhanDT = LocalDateTime.of(today, p.time)
-        val iqamahDT = LocalDateTime.of(today, p.iqamahTime)
+        // Friday Dhuhr = Jummah: count from Adhan to the fixed Jummah Iqamah (1:00 PM)
+        val iqamahDT = LocalDateTime.of(today, p.effectiveIqamah(today, jummahIqamah))
         if (now.isBefore(adhanDT)) {
             return CountdownState(p, Duration.between(now, adhanDT), null, null)
         }

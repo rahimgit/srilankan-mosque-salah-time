@@ -1,5 +1,6 @@
 package com.salah.srilanka.model
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -40,6 +41,14 @@ data class Prayer(
 ) {
     val iqamahTime: LocalTime get() = time.plusMinutes(iqamahOffsetMin.toLong())
 }
+
+/**
+ * Iqamah time actually used on [date]. On Friday, Dhuhr is Jummah:
+ * the countdown runs from the Dhuhr Adhan to the fixed Jummah Iqamah
+ * time from Settings (default 1:00 PM), not Adhan + offset.
+ */
+fun Prayer.effectiveIqamah(date: LocalDate, jummahIqamah: LocalTime): LocalTime =
+    if (name == "Dhuhr" && date.dayOfWeek == DayOfWeek.FRIDAY) jummahIqamah else iqamahTime
 
 data class DayTimes(
     val date: LocalDate,

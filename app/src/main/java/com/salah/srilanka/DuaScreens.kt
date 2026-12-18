@@ -13,8 +13,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.salah.srilanka.model.DayTimes
 import com.salah.srilanka.model.Prayer
+import com.salah.srilanka.model.effectiveIqamah
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
@@ -59,7 +61,7 @@ private val SaverOrange = Color(0xFFFF8C1A)
  * this is the best time to make dua.
  */
 @Composable
-fun IqamahFullScreen(prayer: Prayer, remaining: Duration, scale: Float) {
+fun IqamahFullScreen(prayer: Prayer, remaining: Duration, scale: Float, iqamahAt: LocalTime = prayer.iqamahTime) {
     val fmt = DateTimeFormatter.ofPattern("hh:mm a")
     Box(
         Modifier.fillMaxSize().background(SaverBg).padding(32.dp),
@@ -83,7 +85,7 @@ fun IqamahFullScreen(prayer: Prayer, remaining: Duration, scale: Float) {
                 fontSize = (110 * scale).sp, textAlign = TextAlign.Center
             )
             Text(
-                "Iqamah at ${prayer.iqamahTime.format(fmt)}",
+                "Iqamah at ${iqamahAt.format(fmt)}",
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = (20 * scale).sp, textAlign = TextAlign.Center
             )
@@ -156,10 +158,10 @@ fun DuaScreensaver(prayerName: String, now: LocalDateTime, scale: Float) {
  * still going on (within [minutes] of the Iqamah time), or null.
  * Used to decide when to show the dua screensaver.
  */
-fun screensaverPrayer(day: DayTimes, now: LocalDateTime, minutes: Long = 3): Prayer? {
+fun screensaverPrayer(day: DayTimes, now: LocalDateTime, minutes: Long = 3, jummahIqamah: LocalTime = LocalTime.of(13, 0)): Prayer? {
     val today = now.toLocalDate()
     return day.prayers.filter { it.isPrayer }.lastOrNull { p ->
-        val iq = LocalDateTime.of(today, p.iqamahTime)
+        val iq = LocalDateTime.of(today, p.effectiveIqamah(today, jummahIqamah))
         !now.isBefore(iq) && now.isBefore(iq.plusMinutes(minutes))
     }
 }
