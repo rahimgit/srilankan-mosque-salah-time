@@ -48,6 +48,8 @@ fun SalahApp() {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(SettingsStore.load(context)) }
     val city = settings.city()
+    var showWelcome by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(4000); showWelcome = false }
     var day by remember { mutableStateOf<DayTimes>(PrayerRepository.adjustedFallback(LocalDate.now(ZoneId.of("Asia/Colombo")), settings, settings.city())) }
     var now by remember { mutableStateOf(LocalDateTime.now(ZoneId.of("Asia/Colombo"))) }
 
@@ -62,6 +64,11 @@ fun SalahApp() {
             if (today != lastDate) { lastDate = today; day = PrayerRepository.fetch(settings.city(), today, settings) }
             delay(1000)
         }
+    }
+
+    if (showWelcome) {
+        WelcomeScreen(settings.mosqueName, settings.mosqueArea) { showWelcome = false }
+        return
     }
 
     MaterialTheme {

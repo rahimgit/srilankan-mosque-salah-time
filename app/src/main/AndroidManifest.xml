@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
-    <application android:label="Salah Sri Lanka TV" android:theme="@style/Theme.Salah" android:banner="@drawable/banner" android:usesCleartextTraffic="false">
+    <application android:label="Noor Salah" android:theme="@style/Theme.Salah" android:banner="@drawable/banner" android:usesCleartextTraffic="false">
         <!-- TV / Mosque display board - MosqueHood-style, LAUNCHER -->
         <activity android:name=".TvDisplayActivity" android:exported="true" android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>

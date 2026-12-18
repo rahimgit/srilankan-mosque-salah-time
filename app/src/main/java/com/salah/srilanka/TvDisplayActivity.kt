@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -109,6 +110,32 @@ private fun verseForHour(now: LocalDateTime): QuranVerse {
     return QURAN_VERSES[Math.floorMod(slot, QURAN_VERSES.size.toLong()).toInt()]
 }
 
+/** Welcome screen shown for a few seconds when the app opens. Tap to skip. */
+@Composable
+fun WelcomeScreen(mosqueName: String, mosqueArea: String, onDone: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFF06281A)).clickable { onDone() },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+            Text("🕌", fontSize = 72.sp)
+            Spacer(Modifier.height(16.dp))
+            Text("السَّلَامُ عَلَيْكُمْ", color = Color(0xFFC9A227), fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("Assalamu Alaikum", color = Color(0xFFB7D8C2), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(28.dp))
+            Text("نُورُ الصَّلَاة", color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text("N O O R   S A L A H", color = Color(0xFFC9A227), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.width(220.dp).height(3.dp).background(Color(0xFFC9A227), RoundedCornerShape(2.dp)))
+            Spacer(Modifier.height(18.dp))
+            Text(mosqueName, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(mosqueArea, color = Color(0xFFB7D8C2), fontSize = 18.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(28.dp))
+            Text("Sri Lanka • ACJU Prayer Times", color = Color(0xFF8FB8A2), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
 @Composable
 fun TvBoard() {
     val context = LocalContext.current
@@ -118,6 +145,8 @@ fun TvBoard() {
     val mosqueName = settings.mosqueName
     val mosqueArea = settings.mosqueArea
     val scale = settings.textScale
+    var showWelcome by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(4000); showWelcome = false }
     var day by remember { mutableStateOf<DayTimes>(PrayerRepository.adjustedFallback(LocalDate.now(ZoneId.of("Asia/Colombo")), settings, settings.city())) }
     var now by remember { mutableStateOf(LocalDateTime.now(ZoneId.of("Asia/Colombo"))) }
 
@@ -132,6 +161,11 @@ fun TvBoard() {
             if (now.toLocalDate() != last) { last = now.toLocalDate(); day = PrayerRepository.fetch(settings.city(), last, settings) }
             delay(1000)
         }
+    }
+
+    if (showWelcome) {
+        WelcomeScreen(mosqueName, mosqueArea) { showWelcome = false }
+        return
     }
 
     val t = theme
