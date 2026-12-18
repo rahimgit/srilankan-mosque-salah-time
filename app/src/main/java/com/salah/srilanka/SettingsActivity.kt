@@ -14,7 +14,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.app.AlarmManager
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.salah.srilanka.model.City
+import com.salah.srilanka.reminder.MuazzinReminder
 import com.salah.srilanka.settings.AppSettings
 import com.salah.srilanka.settings.SettingsStore
 import java.time.format.DateTimeFormatter
@@ -66,6 +73,24 @@ fun SettingsScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var s by remember { mutableStateOf(SettingsStore.load(context)) }
     fun update(next: AppSettings) { s = next; SettingsStore.save(context, next) } // save as you change
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun enableReminder(on: Boolean) {
+        update(s.copy(muazzinReminder = on))
+        if (on) {
+            if (Build.VERSION.SDK_INT >= 33) {
+                notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                val am = context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager
+                if (!am.canScheduleExactAlarms()) {
+                    try {
+                        context.startActivity(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+                    } catch (e: Exception) { /* some TVs have no such screen */ }
+                }
+            }
+        }
+        MuazzinReminder.reschedule(context)
+    }
 
     MaterialTheme {
         Column(Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState())) {
@@ -119,6 +144,17 @@ fun SettingsScreen(onDone: () -> Unit) {
                 Switch(checked = s.beepOnIqamah, onCheckedChange = { update(s.copy(beepOnIqamah = it)) })
             }
             Stepper("Dua screensaver duration", "${s.saverMinutes} min", { update(s.copy(saverMinutes = (s.saverMinutes - 1).coerceAtLeast(1))) }, { update(s.copy(saverMinutes = (s.saverMinutes + 1).coerceAtMost(30))) })
+
+            Spacer(Modifier.height(18.dp))
+            Text("MUAZZIN REMINDER — PHONE ONLY", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("Turn ON only on the muazzin's phone. It rings before each Adhan so he can come and recite it. The mosque TV never rings. Works offline.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Ring before Adhan (muazzin phone)", Modifier.weight(1f), fontSize = 16.sp)
+                Switch(checked = s.muazzinReminder, onCheckedChange = { enableReminder(it) })
+            }
+            Stepper("Minutes before Adhan", "${s.reminderMinutes} min",
+                { update(s.copy(reminderMinutes = (s.reminderMinutes - 1).coerceAtLeast(1))); MuazzinReminder.reschedule(context) },
+                { update(s.copy(reminderMinutes = (s.reminderMinutes + 1).coerceAtMost(15))); MuazzinReminder.reschedule(context) })
 
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(s.mosqueName, { update(s.copy(mosqueName = it)) }, label = { Text("Mosque name") }, modifier = Modifier.fillMaxWidth())

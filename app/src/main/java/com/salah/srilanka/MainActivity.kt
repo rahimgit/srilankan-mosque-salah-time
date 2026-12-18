@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.salah.srilanka.data.PrayerRepository
+import com.salah.srilanka.reminder.MuazzinReminder
 import com.salah.srilanka.settings.SettingsStore
 import com.salah.srilanka.model.*
 import kotlinx.coroutines.delay
@@ -34,6 +35,7 @@ import java.time.format.DateTimeFormatter
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MuazzinReminder.reschedule(this) // phone only; no-op unless enabled in Settings
         setContent { SalahApp() }
     }
 }

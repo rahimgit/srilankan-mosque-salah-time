@@ -37,6 +37,10 @@ data class AppSettings(
     val showSeconds: Boolean = true,
     val beepOnIqamah: Boolean = true,    // loud beep when the Iqamah countdown reaches zero
     val saverMinutes: Int = 3,           // how long the dua screensaver shows after Iqamah (minutes)
+    // Muazzin reminder: phone-only alarm a few minutes before each Adhan.
+    // Default OFF so the mosque TV never rings; turn ON only on the muazzin's phone.
+    val muazzinReminder: Boolean = false,
+    val reminderMinutes: Int = 3,        // minutes before Adhan to ring
     val mosqueName: String = "MASJIDUL HARAM",
     val mosqueArea: String = "Veyangoda, Sri Lanka",
     val announcement: String = "Assalamu Alaikum! Please keep mobile phones silent."
@@ -107,6 +111,8 @@ object SettingsStore {
             showSeconds = p.getBoolean("showSeconds", d.showSeconds),
             beepOnIqamah = p.getBoolean("beepOnIqamah", d.beepOnIqamah),
             saverMinutes = p.getInt("saverMinutes", d.saverMinutes),
+            muazzinReminder = p.getBoolean("muazzinReminder", d.muazzinReminder),
+            reminderMinutes = p.getInt("reminderMinutes", d.reminderMinutes),
             mosqueName = p.getString("mosqueName", d.mosqueName) ?: d.mosqueName,
             mosqueArea = p.getString("mosqueArea", d.mosqueArea) ?: d.mosqueArea,
             announcement = p.getString("announcement", d.announcement) ?: d.announcement
@@ -130,6 +136,8 @@ object SettingsStore {
             .putBoolean("showSeconds", s.showSeconds)
             .putBoolean("beepOnIqamah", s.beepOnIqamah)
             .putInt("saverMinutes", s.saverMinutes)
+            .putBoolean("muazzinReminder", s.muazzinReminder)
+            .putInt("reminderMinutes", s.reminderMinutes)
             .putString("mosqueName", s.mosqueName).putString("mosqueArea", s.mosqueArea)
             .putString("announcement", s.announcement)
             .apply()
