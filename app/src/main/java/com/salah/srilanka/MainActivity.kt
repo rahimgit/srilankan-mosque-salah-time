@@ -77,7 +77,7 @@ fun SalahApp() {
         Column(Modifier.fillMaxSize().background(Color(0xFFF7F7F2))) {
             // Header
             Column(Modifier.fillMaxWidth().background(Green).padding(20.dp)) {
-                Text("Salah Times — Sri Lanka", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Noor Salah — Sri Lanka", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(now.format(DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy • hh:mm:ss a")), color = Color.White.copy(.85f), fontSize = 13.sp)
                 day?.let { Text(it.hijri, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
 
